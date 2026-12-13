@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e5631" />
+  <meta name="description" content="Weihnachtsbaum schmücken – Ein kindgerechtes Lern- und Kreativspiel als Progressive Web App." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Baum schmücken" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon-192.svg" />
+  <link rel="apple-touch-icon" href="icons/icon-192.svg" />
+  <title>Weihnachtsbaum schmücken</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Startseite / Modusauswahl -->
+  <section id="start-screen" class="screen active" aria-labelledby="app-title">
+    <div class="start-card">
+      <div class="start-header">
+        <div id="start-logo" class="start-logo" aria-hidden="true"></div>
+        <h1 id="app-title">Weihnachtsbaum schmücken</h1>
+        <p class="subtitle">Wähle deinen Spielmodus aus und leg direkt los!</p>
+      </div>
+
+      <div class="mode-grid">
+        <!-- Modus A: Aufgabenmodus -->
+        <div class="mode-card mode-task">
+          <div class="mode-badge">Lernspiel</div>
+          <h2>Aufgaben lösen</h2>
+          <p class="mode-desc">Schmücke deinen Baum genau nach Anleitung!</p>
+
+          <div class="difficulty-selector" role="radiogroup" aria-label="Schwierigkeitsstufe wählen">
+            <button type="button" class="diff-btn active" data-diff="easy" aria-checked="true">
+              <span class="diff-title">Leicht</span>
+              <span class="diff-sub">5–9 Elemente</span>
+            </button>
+            <button type="button" class="diff-btn" data-diff="medium" aria-checked="false">
+              <span class="diff-title">Mittel</span>
+              <span class="diff-sub">8–13 Elemente</span>
+            </button>
+            <button type="button" class="diff-btn" data-diff="hard" aria-checked="false">
+              <span class="diff-title">Schwer</span>
+              <span class="diff-sub">12–20 Elemente</span>
+            </button>
+          </div>
+
+          <button type="button" id="btn-start-task" class="primary-btn btn-green">
+            Aufgaben starten
+          </button>
+        </div>
+
+        <!-- Modus B: Kreativmodus -->
+        <div class="mode-card mode-creative">
+          <div class="mode-badge badge-gold">Freies Spiel</div>
+          <h2>Kreativ sein</h2>
+          <p class="mode-desc">Gestalte deinen ganz eigenen Weihnachtsbaum!</p>
+          <ul class="creative-perks">
+            <li>Alle 6 Schmuckarten &amp; 7 Farben</li>
+            <li>Frei verschieben &amp; wieder entfernen</li>
+            <li>Fertigen Baum als Bild speichern</li>
+          </ul>
+          <button type="button" id="btn-start-creative" class="primary-btn btn-red">
+            Kreativ starten
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Hauptspielbereich -->
+  <main id="game-screen" class="screen" aria-hidden="true">
+    <!-- Top Navigation & Controls -->
+    <header class="top-bar">
+      <div class="top-left">
+        <button type="button" id="btn-home" class="icon-pill-btn" title="Zur Modusauswahl">
+          <span class="btn-icon" aria-hidden="true">🏠</span>
+          <span class="btn-label">Menü</span>
+        </button>
+        <div class="mode-switcher" role="group" aria-label="Spielmodus wechseln">
+          <button type="button" id="switch-task" class="switch-btn active">Aufgaben</button>
+          <button type="button" id="switch-creative" class="switch-btn">Kreativ</button>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <button type="button" id="btn-music" class="icon-pill-btn" aria-pressed="false" title="Weihnachtsmusik an/aus">
+          <span id="music-icon" class="btn-icon" aria-hidden="true">🔇</span>
+          <span class="btn-label hide-mobile">Musik</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Aufgabenbereich (nur Aufgabenmodus) -->
+    <section id="task-panel" class="panel task-panel" aria-live="polite">
+      <div class="task-header-row">
+        <div class="task-title-wrap">
+          <h2 id="task-heading">Zeit, deinen Weihnachtsbaum zu schmücken!</h2>
+          <div class="difficulty-inline">
+            <label for="inline-diff-select" class="sr-only">Schwierigkeit</label>
+            <select id="inline-diff-select" class="mini-select" title="Schwierigkeitsstufe">
+              <option value="easy">Stufe: Leicht</option>
+              <option value="medium">Stufe: Mittel</option>
+              <option value="hard">Stufe: Schwer</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="progress-wrap" title="Fortschritt">
+          <div class="progress-text">
+            <span id="progress-placed">0</span> / <span id="progress-total">0</span> platziert
+            (<span id="progress-remaining">0</span> offen)
+          </div>
+          <div class="progress-bar-bg">
+            <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <ul id="task-list" class="task-list"></ul>
+
+      <div class="panel-actions">
+        <button type="button" id="btn-new-task" class="action-chip">Neue Aufgabe</button>
+        <button type="button" id="btn-restart-task" class="action-chip">Neu starten</button>
+        <button type="button" id="btn-show-task-modal" class="action-chip">Aufgabe zeigen</button>
+      </div>
+    </section>
+
+    <!-- Kreativ-Steuerleiste (nur Kreativmodus) -->
+    <section id="creative-panel" class="panel creative-panel hidden">
+      <div class="creative-header-row">
+        <div>
+          <h2>Kreativwerkstatt</h2>
+          <p class="creative-hint">Ziehe Schmuck auf den Baum oder tippe platzierten Schmuck zum Verschieben an.</p>
+        </div>
+        <div class="creative-counter">
+          Schmuckstücke: <strong id="creative-count">0</strong>
+        </div>
+      </div>
+
+      <div class="panel-actions creative-actions">
+        <button type="button" id="btn-delete-selected" class="action-chip chip-warn" disabled>Auswahl löschen</button>
+        <button type="button" id="btn-clear-all" class="action-chip">Alles entfernen</button>
+        <button type="button" id="btn-new-creative-tree" class="action-chip">Neuer Baum</button>
+        <button type="button" id="btn-celebrate-creative" class="action-chip chip-gold">Fertiger Baum ✨</button>
+        <button type="button" id="btn-export-png" class="action-chip chip-green">Als PNG speichern</button>
+      </div>
+    </section>
+
+    <!-- Feedback-Banner -->
+    <div id="feedback-banner" class="feedback-banner" role="status" aria-live="assertive"></div>
+
+    <!-- Zentraler Bereich: Weihnachtsbaum -->
+    <section class="tree-stage" id="tree-stage">
+      <div id="tree-container" class="tree-container">
+        <!-- SVG-Weihnachtsbaum wird per JS eingefügt -->
+        <div id="tree-svg-wrapper" class="tree-svg-wrapper"></div>
+        <!-- Ebene für platzierte Schmuckstücke -->
+        <div id="ornaments-layer" class="ornaments-layer"></div>
+      </div>
+    </section>
+
+    <!-- Aktionsbereich unten -->
+    <footer class="dock-area">
+      <!-- Aktionsleiste 1: Schmuckauswahl -->
+      <div class="dock-section">
+        <div class="dock-label">1. Schmuck auswählen &amp; auf den Baum ziehen:</div>
+        <div id="ornament-palette" class="ornament-palette" role="list"></div>
+      </div>
+
+      <!-- Aktionsleiste 2: Farbauswahl -->
+      <div class="dock-section">
+        <div class="dock-label">2. Farbe wählen:</div>
+        <div id="color-palette" class="color-palette" role="radiogroup" aria-label="Farbauswahl"></div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Aufgabenabschluss-Overlay -->
+  <div id="victory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+    <div class="modal-card victory-card">
+      <div class="victory-sparkle" aria-hidden="true">🎄✨🎉</div>
+      <h2 id="victory-title">Juhu! Dein Weihnachtsbaum ist fertig!</h2>
+      <p id="victory-subtitle">Du hast alle Schmuckstücke genau richtig platziert!</p>
+      <div class="modal-buttons">
+        <button type="button" id="btn-next-tree" class="primary-btn btn-green">Nächster Weihnachtsbaum</button>
+        <button type="button" id="btn-close-victory" class="secondary-btn">Baum ansehen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Aufgabenübersicht-Modal ("Aufgabe erneut anzeigen") -->
+  <div id="task-overview-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="overview-title">
+    <div class="modal-card">
+      <h2 id="overview-title">Deine aktuelle Aufgabe</h2>
+      <p class="modal-sub">Schmücke deinen Weihnachtsbaum mit:</p>
+      <ul id="overview-task-list" class="overview-list"></ul>
+      <div class="modal-buttons">
+        <button type="button" id="btn-close-overview" class="primary-btn btn-green">Weiter schmücken</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bestätigungs-Dialog (Sicherheitsabfrage) -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-card">
+      <h2 id="confirm-title">Bist du sicher?</h2>
+      <p id="confirm-message" class="modal-sub">Möchtest du wirklich fortfahren?</p>
+      <div class="modal-buttons">
+        <button type="button" id="btn-confirm-yes" class="primary-btn btn-red">Ja, weiter</button>
+        <button type="button" id="btn-confirm-no" class="secondary-btn">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
