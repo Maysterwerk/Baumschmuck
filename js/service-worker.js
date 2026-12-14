@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weihnachtsbaum-pwa-v1';
+const CACHE_NAME = 'weihnachtsbaum-pwa-v2';
 const ASSETS = [
   './',
   './index.html',

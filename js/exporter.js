@@ -7,7 +7,6 @@ export async function exportTreeAsPNG(placedOrnaments) {
   const width = 900;
   const height = 1080;
 
-  // Eigenständiges Export-SVG aufbauen
   const parser = new DOMParser();
   const treeDoc = parser.parseFromString(createTreeSVG(), 'image/svg+xml');
   const treeSvg = treeDoc.documentElement;
@@ -15,7 +14,6 @@ export async function exportTreeAsPNG(placedOrnaments) {
   treeSvg.setAttribute('height', String(height));
   treeSvg.setAttribute('viewBox', '0 0 360 430');
 
-  // Freundlicher winterlicher Hintergrund im Export-Bild
   const bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
   bgRect.setAttribute('x', '0');
   bgRect.setAttribute('y', '0');
@@ -25,8 +23,8 @@ export async function exportTreeAsPNG(placedOrnaments) {
   bgRect.setAttribute('fill', '#eef7ff');
   treeSvg.insertBefore(bgRect, treeSvg.firstChild);
 
-  // Platzierte Schmuckstücke in das Export-SVG einbetten
-  const ornamentSize = 42;
+  // Proportional zur ViewBox (360 x 430): ca. 44px im 360px breiten Baum
+  const ornamentSize = 44;
   for (const item of placedOrnaments) {
     const ornDoc = parser.parseFromString(
       createOrnamentSVG(item.typeId, item.colorId),

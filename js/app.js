@@ -24,12 +24,12 @@ import { exportTreeAsPNG } from './exporter.js';
 let placedCounter = 0;
 let pendingConfirmAction = null;
 
-// Initialisierung beim Laden
 document.addEventListener('DOMContentLoaded', () => {
   registerServiceWorker();
   startSnowfall();
   renderStartLogo();
   renderTree();
+  setupTreeScaling();
   renderColorPalette();
   renderOrnamentPalette();
   bindEvents();
@@ -37,10 +37,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./service-worker.js').catch(() => {
-      // Lokale Datei-Vorschau ohne Server ignoriert SW-Registrierung stillschweigend
-    });
+    navigator.serviceWorker.register('./service-worker.js').catch(() => {});
   }
+}
+
+/**
+ * Berechnet --tree-scale anhand der tatsächlichen Baumbreite (Referenz: 320px),
+ * damit Schmuckstücke auf kleinen Handys und großen Bildschirmen proportional bleiben.
+ */
+function setupTreeScaling() {
+  const treeContainer = document.getElementById('tree-container');
+  if (!treeContainer) return;
+
+  const updateScale = () => {
+    const width = treeContainer.getBoundingClientRect().width;
+    if (width > 0) {
+      const rawScale = width / 320;
+      const clamped = Math.max(0.55, Math.min(1.35, rawScale));
+      document.documentElement.style.setProperty('--tree-scale', clamped.toFixed(3));
+    }
+  };
+
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(treeContainer);
+  }
+  window.addEventListener('resize', updateScale);
+  requestAnimationFrame(updateScale);
 }
 
 function renderStartLogo() {
@@ -57,9 +80,6 @@ function renderTree() {
   }
 }
 
-/**
- * Rendert die Farbauswahl (Aktionsleiste 2)
- */
 function renderColorPalette() {
   const container = document.getElementById('color-palette');
   if (!container) return;
@@ -88,9 +108,6 @@ function renderColorPalette() {
   }
 }
 
-/**
- * Rendert die Schmuckauswahl (Aktionsleiste 1) in der aktuell gewählten Farbe
- */
 function renderOrnamentPalette() {
   const container = document.getElementById('ornament-palette');
   if (!container) return;
@@ -115,9 +132,6 @@ function renderOrnamentPalette() {
   }
 }
 
-/**
- * Rendert die Aufgabenliste & Fortschrittsanzeige (nur Aufgabenmodus)
- */
 function renderTaskUI() {
   const listEl = document.getElementById('task-list');
   if (!listEl) return;
@@ -150,9 +164,6 @@ function renderTaskUI() {
   }
 }
 
-/**
- * Rendert alle auf dem Baum platzierten Schmuckstücke
- */
 function renderPlacedOrnaments(newestUid = null) {
   const layer = document.getElementById('ornaments-layer');
   if (!layer) return;
@@ -196,16 +207,9 @@ function updateCreativeControls() {
   }
 }
 
-/**
- * Drag-and-Drop-Manager Callback-Anbindung
- */
 const dragManager = new DragDropManager({
   onDropNewOrnament({ typeId, colorId, dropPos }) {
-    if (!dropPos) {
-      // Außerhalb des Baumes losgelassen
-      return;
-    }
-
+    if (!dropPos) return;
     if (state.mode === 'task') {
       handleTaskDrop(typeId, colorId, dropPos);
     } else {
@@ -226,9 +230,6 @@ const dragManager = new DragDropManager({
   }
 });
 
-/**
- * Aufgabenmodus: Prüft ob Schmuckart, Farbe und benötigte Menge passen
- */
 function handleTaskDrop(typeId, colorId, dropPos) {
   if (state.taskCompleted) return;
 
@@ -241,7 +242,6 @@ function handleTaskDrop(typeId, colorId, dropPos) {
     return;
   }
 
-  // Korrekt platziert!
   matchingReq.placed += 1;
   placedCounter += 1;
   const uid = `orn-${placedCounter}`;
@@ -257,7 +257,6 @@ function handleTaskDrop(typeId, colorId, dropPos) {
   renderPlacedOrnaments(uid);
   showFeedback('success');
 
-  // Prüfen, ob die gesamte Aufgabe abgeschlossen ist
   const allDone = state.taskRequirements.every((req) => req.placed >= req.required);
   if (allDone) {
     state.taskCompleted = true;
@@ -265,9 +264,6 @@ function handleTaskDrop(typeId, colorId, dropPos) {
   }
 }
 
-/**
- * Kreativmodus: Platziert jedes Element ohne Einschränkungen oder Warnungen
- */
 function handleCreativeDrop(typeId, colorId, dropPos) {
   placedCounter += 1;
   const uid = `orn-${placedCounter}`;
@@ -298,9 +294,18 @@ function triggerVictoryCelebration() {
   }, 550);
 }
 
-/**
- * Wechsel zwischen Startbildschirm und Spielbildschirm sowie zwischen Modi
- */
+function setPanelCollapsed(panelId, btnId, collapsed) {
+  const panel = document.getElementById(panelId);
+  const btn = document.getElementById(btnId);
+  if (!panel || !btn) return;
+  panel.classList.toggle('collapsed', collapsed);
+  btn.setAttribute('aria-expanded', String(!collapsed));
+  const labelEl = btn.querySelector('.collapse-text');
+  if (labelEl) {
+    labelEl.textContent = collapsed ? 'Auf' : 'Zu';
+  }
+}
+
 function enterGameMode(targetMode) {
   state.mode = targetMode;
 
@@ -319,6 +324,7 @@ function enterGameMode(targetMode) {
     creativePanel.classList.add('hidden');
     switchTask.classList.add('active');
     switchCreative.classList.remove('active');
+    setPanelCollapsed('task-panel', 'btn-toggle-task-panel', false);
     initNewTask(state.difficulty);
     renderTaskUI();
   } else {
@@ -326,6 +332,7 @@ function enterGameMode(targetMode) {
     creativePanel.classList.remove('hidden');
     switchTask.classList.remove('active');
     switchCreative.classList.add('active');
+    setPanelCollapsed('creative-panel', 'btn-toggle-creative-panel', false);
     initCreativeMode();
   }
 
@@ -343,6 +350,17 @@ function confirmIfDirty(message, onConfirm) {
 }
 
 function bindEvents() {
+  // Einklappen / Ausklappen der Panels
+  document.getElementById('btn-toggle-task-panel').addEventListener('click', () => {
+    const isCollapsed = document.getElementById('task-panel').classList.contains('collapsed');
+    setPanelCollapsed('task-panel', 'btn-toggle-task-panel', !isCollapsed);
+  });
+
+  document.getElementById('btn-toggle-creative-panel').addEventListener('click', () => {
+    const isCollapsed = document.getElementById('creative-panel').classList.contains('collapsed');
+    setPanelCollapsed('creative-panel', 'btn-toggle-creative-panel', !isCollapsed);
+  });
+
   // Startseite: Schwierigkeits-Buttons
   document.querySelectorAll('.diff-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -356,7 +374,6 @@ function bindEvents() {
     });
   });
 
-  // Startseite: Modus starten
   document.getElementById('btn-start-task').addEventListener('click', () => {
     enterGameMode('task');
   });
@@ -365,7 +382,6 @@ function bindEvents() {
     enterGameMode('creative');
   });
 
-  // Top-Leiste: Zurück zum Menü
   document.getElementById('btn-home').addEventListener('click', () => {
     confirmIfDirty('Möchtest du wirklich ins Hauptmenü zurückkehren? Dein aktueller Baum geht dabei verloren.', () => {
       document.getElementById('game-screen').classList.remove('active');
@@ -373,7 +389,6 @@ function bindEvents() {
     });
   });
 
-  // Top-Leiste: Direkter Moduswechsel
   document.getElementById('switch-task').addEventListener('click', () => {
     if (state.mode === 'task') return;
     confirmIfDirty('Möchtest du in den Aufgabenmodus wechseln? Dein gestalteter Baum wird dabei geleert.', () => {
@@ -388,7 +403,6 @@ function bindEvents() {
     });
   });
 
-  // Hintergrundmusik
   document.getElementById('btn-music').addEventListener('click', (e) => {
     const active = musicBox.toggle();
     state.musicEnabled = active;
@@ -396,7 +410,6 @@ function bindEvents() {
     document.getElementById('music-icon').textContent = active ? '🎵' : '🔇';
   });
 
-  // Aufgabenmodus-Buttons
   document.getElementById('inline-diff-select').addEventListener('change', (e) => {
     const newDiff = e.target.value;
     initNewTask(newDiff);
@@ -434,7 +447,6 @@ function bindEvents() {
     document.getElementById('task-overview-modal').classList.add('hidden');
   });
 
-  // Sieges-Modal Buttons
   document.getElementById('btn-next-tree').addEventListener('click', () => {
     document.getElementById('victory-modal').classList.add('hidden');
     initNewTask(state.difficulty);
@@ -446,7 +458,6 @@ function bindEvents() {
     document.getElementById('victory-modal').classList.add('hidden');
   });
 
-  // Kreativmodus Buttons
   document.getElementById('tree-svg-wrapper').addEventListener('pointerdown', () => {
     if (state.mode === 'creative' && state.selectedPlacedUid) {
       state.selectedPlacedUid = null;
@@ -495,7 +506,6 @@ function bindEvents() {
     }
   });
 
-  // Bestätigungsmodal Buttons
   document.getElementById('btn-confirm-yes').addEventListener('click', () => {
     document.getElementById('confirm-modal').classList.add('hidden');
     if (typeof pendingConfirmAction === 'function') {
