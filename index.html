@@ -95,59 +95,82 @@
       </div>
     </header>
 
-    <!-- Aufgabenbereich (nur Aufgabenmodus) -->
+    <!-- Aufgabenbereich (nur Aufgabenmodus, einklappbar) -->
     <section id="task-panel" class="panel task-panel" aria-live="polite">
-      <div class="task-header-row">
+      <div class="panel-top-bar">
         <div class="task-title-wrap">
-          <h2 id="task-heading">Zeit, deinen Weihnachtsbaum zu schmücken!</h2>
-          <div class="difficulty-inline">
-            <label for="inline-diff-select" class="sr-only">Schwierigkeit</label>
-            <select id="inline-diff-select" class="mini-select" title="Schwierigkeitsstufe">
-              <option value="easy">Stufe: Leicht</option>
-              <option value="medium">Stufe: Mittel</option>
-              <option value="hard">Stufe: Schwer</option>
-            </select>
-          </div>
+          <h2 id="task-heading">Aufgabe</h2>
+          <select id="inline-diff-select" class="mini-select" title="Schwierigkeitsstufe">
+            <option value="easy">Leicht</option>
+            <option value="medium">Mittel</option>
+            <option value="hard">Schwer</option>
+          </select>
         </div>
 
-        <div class="progress-wrap" title="Fortschritt">
-          <div class="progress-text">
-            <span id="progress-placed">0</span> / <span id="progress-total">0</span> platziert
-            (<span id="progress-remaining">0</span> offen)
+        <div class="panel-header-right">
+          <div class="progress-compact" title="Fortschritt">
+            <span id="progress-placed">0</span>/<span id="progress-total">0</span>
+            <span class="progress-sub">(<span id="progress-remaining">0</span> offen)</span>
           </div>
-          <div class="progress-bar-bg">
-            <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%;"></div>
-          </div>
+          <button
+            type="button"
+            id="btn-toggle-task-panel"
+            class="collapse-btn"
+            aria-expanded="true"
+            aria-controls="task-panel-body"
+            title="Aufgabenbereich ein- oder ausklappen"
+          >
+            <span class="collapse-text">Zu</span>
+            <span class="collapse-chevron" aria-hidden="true">▲</span>
+          </button>
         </div>
       </div>
 
-      <ul id="task-list" class="task-list"></ul>
-
-      <div class="panel-actions">
-        <button type="button" id="btn-new-task" class="action-chip">Neue Aufgabe</button>
-        <button type="button" id="btn-restart-task" class="action-chip">Neu starten</button>
-        <button type="button" id="btn-show-task-modal" class="action-chip">Aufgabe zeigen</button>
+      <div id="task-panel-body" class="panel-body">
+        <div class="progress-bar-bg">
+          <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%;"></div>
+        </div>
+        <ul id="task-list" class="task-list"></ul>
+        <div class="panel-actions">
+          <button type="button" id="btn-new-task" class="action-chip">Neue Aufgabe</button>
+          <button type="button" id="btn-restart-task" class="action-chip">Neu starten</button>
+          <button type="button" id="btn-show-task-modal" class="action-chip">Aufgabe zeigen</button>
+        </div>
       </div>
     </section>
 
-    <!-- Kreativ-Steuerleiste (nur Kreativmodus) -->
+    <!-- Kreativ-Steuerleiste (nur Kreativmodus, einklappbar) -->
     <section id="creative-panel" class="panel creative-panel hidden">
-      <div class="creative-header-row">
-        <div>
+      <div class="panel-top-bar">
+        <div class="creative-title-wrap">
           <h2>Kreativwerkstatt</h2>
-          <p class="creative-hint">Ziehe Schmuck auf den Baum oder tippe platzierten Schmuck zum Verschieben an.</p>
+          <span class="creative-counter">Schmuck: <strong id="creative-count">0</strong></span>
         </div>
-        <div class="creative-counter">
-          Schmuckstücke: <strong id="creative-count">0</strong>
+
+        <div class="panel-header-right">
+          <button
+            type="button"
+            id="btn-toggle-creative-panel"
+            class="collapse-btn"
+            aria-expanded="true"
+            aria-controls="creative-panel-body"
+            title="Kreativwerkstatt ein- oder ausklappen"
+          >
+            <span class="collapse-text">Zu</span>
+            <span class="collapse-chevron" aria-hidden="true">▲</span>
+          </button>
         </div>
       </div>
 
-      <div class="panel-actions creative-actions">
-        <button type="button" id="btn-delete-selected" class="action-chip chip-warn" disabled>Auswahl löschen</button>
-        <button type="button" id="btn-clear-all" class="action-chip">Alles entfernen</button>
-        <button type="button" id="btn-new-creative-tree" class="action-chip">Neuer Baum</button>
-        <button type="button" id="btn-celebrate-creative" class="action-chip chip-gold">Fertiger Baum ✨</button>
-        <button type="button" id="btn-export-png" class="action-chip chip-green">Als PNG speichern</button>
+      <div id="creative-panel-body" class="panel-body">
+        <p class="creative-hint">Ziehe Schmuck auf den Baum oder tippe platzierten Schmuck zum Verschieben an.</p>
+        <div class="panel-actions creative-actions">
+          <button type="button" id="btn-delete-selected" class="action-chip chip-warn" disabled>Auswahl löschen</button>
+          <button type="button" id="btn-clear-all" class="action-chip">Alles entfernen</button>
+          <button type="button" id="btn-new-creative-tree" class="action-chip">Neuer Baum</button>
+          <button type="button" id="btn-celebrate-creative" class="action-chip chip-gold">Fertiger Baum ✨</button>
+          <button type="button" id="btn-export-png" class="action-chip chip-green">Als PNG speichern</button>
+        </div>
       </div>
     </section>
 
