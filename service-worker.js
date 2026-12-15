@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weihnachtsbaum-pwa-v1';
+const CACHE_NAME = 'weihnachtsbaum-pwa-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,8 @@ const ASSETS = [
   './js/dragDrop.js',
   './js/feedback.js',
   './js/exporter.js',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
   './icons/icon-192.svg',
   './icons/icon-512.svg'
 ];
