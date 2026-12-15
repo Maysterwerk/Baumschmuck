@@ -21,6 +21,10 @@ import {
 import { DragDropManager } from './dragDrop.js';
 import { exportTreeAsPNG } from './exporter.js';
 
+const MIN_ITEM_SCALE = 0.65;
+const MAX_ITEM_SCALE = 1.65;
+const SCALE_STEP = 0.15;
+
 let placedCounter = 0;
 let pendingConfirmAction = null;
 
@@ -180,6 +184,8 @@ function renderPlacedOrnaments(newestUid = null) {
       }
     }
 
+    const itemScale = item.scale || 1;
+    el.style.setProperty('--item-scale', String(itemScale));
     el.style.left = `${item.xPct}%`;
     el.style.top = `${item.yPct}%`;
     el.innerHTML = createOrnamentSVG(item.typeId, item.colorId);
@@ -196,15 +202,44 @@ function renderPlacedOrnaments(newestUid = null) {
   updateCreativeControls();
 }
 
+function getSelectedCreativeOrnament() {
+  if (state.mode !== 'creative' || !state.selectedPlacedUid) return null;
+  return state.placedOrnaments.find((o) => o.uid === state.selectedPlacedUid) || null;
+}
+
 function updateCreativeControls() {
   const countEl = document.getElementById('creative-count');
   if (countEl) {
     countEl.textContent = String(state.placedOrnaments.length);
   }
+
+  const selected = getSelectedCreativeOrnament();
   const delBtn = document.getElementById('btn-delete-selected');
-  if (delBtn) {
-    delBtn.disabled = !state.selectedPlacedUid;
+  const sizeDownBtn = document.getElementById('btn-size-down');
+  const sizeUpBtn = document.getElementById('btn-size-up');
+  const sizeIndicator = document.getElementById('size-indicator');
+
+  if (delBtn) delBtn.disabled = !selected;
+
+  if (selected) {
+    const currentScale = selected.scale || 1;
+    if (sizeDownBtn) sizeDownBtn.disabled = currentScale <= MIN_ITEM_SCALE + 0.01;
+    if (sizeUpBtn) sizeUpBtn.disabled = currentScale >= MAX_ITEM_SCALE - 0.01;
+    if (sizeIndicator) sizeIndicator.textContent = `${Math.round(currentScale * 100)}%`;
+  } else {
+    if (sizeDownBtn) sizeDownBtn.disabled = true;
+    if (sizeUpBtn) sizeUpBtn.disabled = true;
+    if (sizeIndicator) sizeIndicator.textContent = '100%';
   }
+}
+
+function changeSelectedOrnamentScale(delta) {
+  const selected = getSelectedCreativeOrnament();
+  if (!selected) return;
+  const current = selected.scale || 1;
+  const next = Math.max(MIN_ITEM_SCALE, Math.min(MAX_ITEM_SCALE, +(current + delta).toFixed(2)));
+  selected.scale = next;
+  renderPlacedOrnaments();
 }
 
 const dragManager = new DragDropManager({
@@ -250,7 +285,8 @@ function handleTaskDrop(typeId, colorId, dropPos) {
     typeId,
     colorId,
     xPct: dropPos.xPct,
-    yPct: dropPos.yPct
+    yPct: dropPos.yPct,
+    scale: 1
   });
 
   renderTaskUI();
@@ -267,12 +303,15 @@ function handleTaskDrop(typeId, colorId, dropPos) {
 function handleCreativeDrop(typeId, colorId, dropPos) {
   placedCounter += 1;
   const uid = `orn-${placedCounter}`;
+  // Wenn ein Stern direkt in die Spitzen-Zone über dem Baum gesetzt wird, leicht größer starten
+  const initialScale = typeId === 'star' && dropPos.yPct < 14 ? 1.25 : 1;
   state.placedOrnaments.push({
     uid,
     typeId,
     colorId,
     xPct: dropPos.xPct,
-    yPct: dropPos.yPct
+    yPct: dropPos.yPct,
+    scale: initialScale
   });
   state.selectedPlacedUid = uid;
   renderPlacedOrnaments(uid);
@@ -359,6 +398,15 @@ function bindEvents() {
   document.getElementById('btn-toggle-creative-panel').addEventListener('click', () => {
     const isCollapsed = document.getElementById('creative-panel').classList.contains('collapsed');
     setPanelCollapsed('creative-panel', 'btn-toggle-creative-panel', !isCollapsed);
+  });
+
+  // Größen-Buttons im Kreativmodus
+  document.getElementById('btn-size-down').addEventListener('click', () => {
+    changeSelectedOrnamentScale(-SCALE_STEP);
+  });
+
+  document.getElementById('btn-size-up').addEventListener('click', () => {
+    changeSelectedOrnamentScale(SCALE_STEP);
   });
 
   // Startseite: Schwierigkeits-Buttons

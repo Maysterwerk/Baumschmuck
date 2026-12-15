@@ -5,34 +5,36 @@ import { createTreeSVG, createOrnamentSVG } from './ornaments.js';
 
 export async function exportTreeAsPNG(placedOrnaments) {
   const width = 900;
-  const height = 1080;
+  const height = 1150;
 
   const parser = new DOMParser();
   const treeDoc = parser.parseFromString(createTreeSVG(), 'image/svg+xml');
   const treeSvg = treeDoc.documentElement;
   treeSvg.setAttribute('width', String(width));
   treeSvg.setAttribute('height', String(height));
-  treeSvg.setAttribute('viewBox', '0 0 360 430');
+  treeSvg.setAttribute('viewBox', '0 0 360 460');
 
   const bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
   bgRect.setAttribute('x', '0');
   bgRect.setAttribute('y', '0');
   bgRect.setAttribute('width', '360');
-  bgRect.setAttribute('height', '430');
+  bgRect.setAttribute('height', '460');
   bgRect.setAttribute('rx', '24');
   bgRect.setAttribute('fill', '#eef7ff');
   treeSvg.insertBefore(bgRect, treeSvg.firstChild);
 
-  // Proportional zur ViewBox (360 x 430): ca. 44px im 360px breiten Baum
-  const ornamentSize = 44;
+  const baseOrnamentSize = 44;
   for (const item of placedOrnaments) {
+    const itemScale = item.scale || 1;
+    const ornamentSize = baseOrnamentSize * itemScale;
+
     const ornDoc = parser.parseFromString(
       createOrnamentSVG(item.typeId, item.colorId),
       'image/svg+xml'
     );
     const ornSvg = ornDoc.documentElement;
     const cx = (item.xPct / 100) * 360;
-    const cy = (item.yPct / 100) * 430;
+    const cy = (item.yPct / 100) * 460;
 
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.setAttribute(
@@ -40,8 +42,8 @@ export async function exportTreeAsPNG(placedOrnaments) {
       `translate(${(cx - ornamentSize / 2).toFixed(1)}, ${(cy - ornamentSize / 2).toFixed(1)})`
     );
 
-    ornSvg.setAttribute('width', String(ornamentSize));
-    ornSvg.setAttribute('height', String(ornamentSize));
+    ornSvg.setAttribute('width', ornamentSize.toFixed(1));
+    ornSvg.setAttribute('height', ornamentSize.toFixed(1));
     g.appendChild(ornSvg);
     treeSvg.appendChild(g);
   }

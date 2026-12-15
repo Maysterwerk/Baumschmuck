@@ -6,7 +6,8 @@ import { createOrnamentSVG } from './ornaments.js';
 import { state } from './state.js';
 
 /**
- * Prüft exakt, ob der Punkt (clientX, clientY) innerhalb der Baum-Silhouette liegt.
+ * Prüft, ob der Punkt (clientX, clientY) innerhalb der Baum-Silhouette
+ * oder direkt in der Spitzen-Zone über dem Baum (z. B. für einen Stern) liegt.
  */
 export function isPointInsideTree(clientX, clientY) {
   const treeContainer = document.getElementById('tree-container');
@@ -23,20 +24,27 @@ export function isPointInsideTree(clientX, clientY) {
     return null;
   }
 
-  // Relative Position in Prozent für responsives Speichern
   const xPct = ((clientX - rect.left) / rect.width) * 100;
   const yPct = ((clientY - rect.top) / rect.height) * 100;
 
-  // Prüfe über SVG-Koordinaten, ob der Punkt innerhalb der grünen Baumkrone liegt
-  // ViewBox des Baumes ist 0 0 360 430. Krone reicht vertikal von y=22 bis y=362.
+  // ViewBox des Baumes ist 0 0 360 460.
+  // Die Baumspitze liegt bei (180, 52), der untere Rand der Zweige bei y=392.
   const svgX = (xPct / 100) * 360;
-  const svgY = (yPct / 100) * 430;
+  const svgY = (yPct / 100) * 460;
 
-  if (svgY < 24 || svgY > 362) return null;
+  // Spitzen-Zone über dem Baum (für Stern oder Schmuck direkt auf der Spitze)
+  if (svgY >= 12 && svgY < 56) {
+    if (Math.abs(svgX - 180) <= 44) {
+      return { xPct, yPct };
+    }
+    return null;
+  }
 
-  // Kegel-Approximation passend zu den 4 Comic-Zweigetagen des Baums
-  const progress = (svgY - 22) / (362 - 22); // 0 an der Spitze, 1 unten
-  const halfWidthAtY = 18 + progress * 134;
+  if (svgY < 52 || svgY > 392) return null;
+
+  // Kegel-Approximation passend zu den 4 Comic-Zweigetagen des Baums (y=52 bis y=392)
+  const progress = (svgY - 52) / (392 - 52); // 0 an der Spitze, 1 unten
+  const halfWidthAtY = 20 + progress * 134;
   if (Math.abs(svgX - 180) <= halfWidthAtY) {
     return { xPct, yPct };
   }
@@ -64,7 +72,7 @@ export class DragDropManager {
     event.preventDefault();
 
     const colorId = state.selectedColor;
-    this.createGhost(typeId, colorId, event.clientX, event.clientY);
+    this.createGhost(typeId, colorId, event.clientX, event.clientY, 1);
 
     this.activeDrag = {
       kind: 'palette',
@@ -106,10 +114,11 @@ export class DragDropManager {
     window.addEventListener('pointercancel', this.handlePointerUp);
   }
 
-  createGhost(typeId, colorId, x, y) {
+  createGhost(typeId, colorId, x, y, itemScale = 1) {
     this.removeGhost();
     const ghost = document.createElement('div');
     ghost.className = 'drag-ghost';
+    ghost.style.setProperty('--ghost-scale', String(itemScale));
     ghost.innerHTML = createOrnamentSVG(typeId, colorId);
     ghost.style.left = `${x}px`;
     ghost.style.top = `${y}px`;
@@ -148,7 +157,8 @@ export class DragDropManager {
           this.activeDrag.ornament.typeId,
           this.activeDrag.ornament.colorId,
           event.clientX,
-          event.clientY
+          event.clientY,
+          this.activeDrag.ornament.scale || 1
         );
       }
       if (this.activeDrag.moved && this.ghostEl) {
