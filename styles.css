@@ -285,7 +285,7 @@ html, body {
 }
 
 /* ==========================================================================
-   Hauptspiel-Layout (Mobile First – maximaler Platz für den Baum)
+   Hauptspiel-Layout (Mobile First)
    ========================================================================== */
 #game-screen {
   max-width: 960px;
@@ -388,7 +388,7 @@ html, body {
 
 .panel h2 {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   color: var(--pine-dark);
   white-space: nowrap;
 }
@@ -408,7 +408,7 @@ html, body {
 .panel-header-right {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
@@ -428,6 +428,57 @@ html, body {
   color: var(--text-muted);
 }
 
+/* Größen-Steuerung im Kreativmodus (− / 100% / +) */
+.size-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #fffaf0;
+  border: 1.5px solid #f6d594;
+  border-radius: var(--radius-pill);
+  padding: 1px 4px;
+}
+
+.size-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: #f4a226;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.size-btn:hover:not(:disabled) {
+  background: #d9880f;
+}
+
+.size-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.size-btn:disabled {
+  background: #e2e8f0;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.size-indicator {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #9c4221;
+  min-width: 34px;
+  text-align: center;
+}
+
 .collapse-btn {
   display: inline-flex;
   align-items: center;
@@ -436,7 +487,7 @@ html, body {
   background: #f4faf6;
   color: var(--pine-dark);
   border-radius: var(--radius-pill);
-  padding: 2px 9px;
+  padding: 2px 8px;
   font-family: inherit;
   font-size: 0.74rem;
   font-weight: 800;
@@ -578,17 +629,18 @@ html, body {
 
 .creative-hint {
   margin: 0 0 6px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
 .creative-counter {
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 700;
   background: #fffaf0;
   border: 1px solid #f6d594;
-  padding: 2px 8px;
+  padding: 2px 7px;
   border-radius: var(--radius-pill);
+  white-space: nowrap;
 }
 
 /* Feedback Banner */
@@ -627,7 +679,7 @@ html, body {
 }
 
 /* ==========================================================================
-   Zentraler Bereich: Weihnachtsbaum (nimmt maximalen Platz ein)
+   Zentraler Bereich: Weihnachtsbaum (inkl. Freiraum über der Spitze)
    ========================================================================== */
 .tree-stage {
   position: relative;
@@ -640,11 +692,12 @@ html, body {
   overflow: hidden;
 }
 
+/* ViewBox 360 x 460 bietet oben zusätzlichen Platz für einen Spitzenstern */
 .tree-container {
   position: relative;
   height: 100%;
   max-height: 100%;
-  aspect-ratio: 360 / 430;
+  aspect-ratio: 360 / 460;
   max-width: 100%;
   display: flex;
   align-items: center;
@@ -681,16 +734,16 @@ html, body {
   pointer-events: none;
 }
 
-/* Schmuckstücke skalieren proportional zur aktuellen Baumgröße (--tree-scale) */
+/* Schmuckstücke skalieren proportional zur Baumgröße (--tree-scale) und zur individuellen Elementgröße (--item-scale) */
 .placed-ornament {
   position: absolute;
-  width: calc(44px * var(--tree-scale, 1));
-  height: calc(44px * var(--tree-scale, 1));
+  width: calc(44px * var(--tree-scale, 1) * var(--item-scale, 1));
+  height: calc(44px * var(--tree-scale, 1) * var(--item-scale, 1));
   transform: translate(-50%, -50%);
   pointer-events: auto;
   touch-action: none;
   filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.25));
-  transition: transform 0.15s ease;
+  transition: width 0.14s ease, height 0.14s ease, transform 0.15s ease;
 }
 
 .placed-ornament.pop-in {
@@ -846,15 +899,15 @@ html, body {
 /* Drag Ghost (schwebendes Element am Finger/Mauszeiger) */
 .drag-ghost {
   position: fixed;
-  width: calc(54px * var(--tree-scale, 1));
-  height: calc(54px * var(--tree-scale, 1));
-  min-width: 34px;
-  min-height: 34px;
-  max-width: 72px;
-  max-height: 72px;
+  width: calc(54px * var(--tree-scale, 1) * var(--ghost-scale, 1));
+  height: calc(54px * var(--tree-scale, 1) * var(--ghost-scale, 1));
+  min-width: 32px;
+  min-height: 32px;
+  max-width: 96px;
+  max-height: 96px;
   pointer-events: none;
   z-index: 850;
-  transform: translate(-50%, -50%) scale(1.15);
+  transform: translate(-50%, -50%) scale(1.12);
   filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.28));
   will-change: left, top;
 }

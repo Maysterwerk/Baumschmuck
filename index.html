@@ -61,8 +61,8 @@
           <p class="mode-desc">Gestalte deinen ganz eigenen Weihnachtsbaum!</p>
           <ul class="creative-perks">
             <li>Alle 6 Schmuckarten &amp; 7 Farben</li>
-            <li>Frei verschieben &amp; wieder entfernen</li>
-            <li>Fertigen Baum als Bild speichern</li>
+            <li>Frei verschieben, vergrößern &amp; verkleinern</li>
+            <li>Stern auf die Baumspitze setzen &amp; als Bild speichern</li>
           </ul>
           <button type="button" id="btn-start-creative" class="primary-btn btn-red">
             Kreativ starten
@@ -148,6 +148,12 @@
         </div>
 
         <div class="panel-header-right">
+          <!-- Schnelle Größensteuerung bleibt auch im eingeklappten Zustand griffbereit -->
+          <div class="size-controls" role="group" aria-label="Größe des ausgewählten Schmuckstücks">
+            <button type="button" id="btn-size-down" class="size-btn" disabled title="Verkleinern" aria-label="Verkleinern">−</button>
+            <span id="size-indicator" class="size-indicator" title="Aktuelle Größe">100%</span>
+            <button type="button" id="btn-size-up" class="size-btn" disabled title="Vergrößern" aria-label="Vergrößern">+</button>
+          </div>
           <button
             type="button"
             id="btn-toggle-creative-panel"
@@ -163,7 +169,7 @@
       </div>
 
       <div id="creative-panel-body" class="panel-body">
-        <p class="creative-hint">Ziehe Schmuck auf den Baum oder tippe platzierten Schmuck zum Verschieben an.</p>
+        <p class="creative-hint">Tippe ein Schmuckstück an, um es zu verschieben, mit − / + zu skalieren oder zu löschen.</p>
         <div class="panel-actions creative-actions">
           <button type="button" id="btn-delete-selected" class="action-chip chip-warn" disabled>Auswahl löschen</button>
           <button type="button" id="btn-clear-all" class="action-chip">Alles entfernen</button>
